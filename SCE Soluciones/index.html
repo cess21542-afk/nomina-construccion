@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Nómina - Construcción</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://js.stripe.com/v3/"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #dee2e6;
+            overflow-x: auto;
+        }
+
+        .tab {
+            padding: 15px 25px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-size: 16px;
+            color: #495057;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .tab:hover {
+            background: #e9ecef;
+        }
+
+        .tab.active {
+            background: white;
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .card h3 {
+            margin-bottom: 10px;
+            color: #667eea;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .attendance-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .day-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .day-checkbox input[type="checkbox"] {
+            width: auto;
+            cursor: pointer;
+        }
+
+        .worker-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+            border-left: 5px solid #667eea;
+        }
+
+        .worker-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+
+        .worker-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .worker-name {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .worker-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .info-label {
+            font-size: 12px;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 16px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .category-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .action-btns button {
+            padding: 8px 15px;
+            font-size: 14px;
+        }
+
+        .summary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .summary-item {
+            text-align: center;
+            padding: 15px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .summary-item h4 {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .summary-item p {
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .week-selector {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .week-selector input {
+            flex: 1;
+            margin: 0;
+        }
+
+        .week-info {
+            font-weight: 600;
+            color: #667eea;
+            font-size: 18px;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                padding: 15px;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs {
+                flex-wrap: wrap;
+            }
+
+            .tab {
+                flex: 1;
+                min-width: 120px;
+            }
+
+            .worker-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .money-positive {
+            color: #28a745;
+        }
+
+        .money-negative {
+            color: #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📋 Sistema de Nómina - Construcción</h1>
+            <p>Gestión integral de trabajadores y pagos</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('categorias')">Categorías</button>
+            <button class="tab" onclick="switchTab('trabajadores')">Trabajadores</button>
+            <button class="tab" onclick="switchTab('asistencias')">Asistencias</button>
+            <button class="tab" onclick="switchTab('descuentos')">Descuentos/Bonos</button>
+            <button class="tab" onclick="switchTab('nomina')">Nómina</button>
+            <button class="tab" onclick="switchTab('reportes')">Reportes</button>
+            <button class="tab" onclick="switchTab('respaldo')">💾 Respaldo</button>
+        </div>
+
+        <div class="content">
+            <!-- Tab Categorías -->
+            <div id="categorias" class="tab-content active">
+                <h2>Gestión de Categorías</h2>
+                <div class="card">
+                    <h3>Agregar Nueva Categoría</h3>
+                    <div class="form-group">
+                        <label>Nombre de la Categoría</label>
+                        <input type="text" id="categoriaNombre" placeholder="Ej: Albañil, Electricista, Plomero">
+                    </div>
+                    <div class="form-group">
+                        <label>Sueldo Diario (MXN)</label>
+                        <input type="number" id="categoriaSueldo" placeholder="Ej: 350" step="0.01">
+                    </div>
+                    <button class="btn btn-primary" onclick="agregarCategoria()">Agregar Categoría</button>
+                </div>
+                <div id="listaCategorias"></div>
+            </div>
+
+            <!-- Tab Trabajadores -->
+            <div id="trabajadores" class="tab-content">
+                <h2>Gestión de Trabajadores</h2>
+                <div class="card">
+                    <h3>Agregar Nuevo Trabajador</h3>
+                    <div class="grid">
+                        <div class="form-group">
+                            <label>Nombre Completo</label>
+                            <input type="text" id="trabajadorNombre" placeholder="Nombre del trabajador">
+                        </div>
+                        <div class="form-group">
+                            <label>Categoría</label>
+                            <select id="trabajadorCategoria"></select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="agregarTrabajador()">Agregar Trabajador</button>
+                </div>
+                <div id="listaTrabajadores"></div>
+            </div>
+
+            <!-- Tab Asistencias -->
+            <div id="asistencias" class="tab-content">
+                <h2>Registro de Asistencias</h2>
+                <div class="card">
+                    <h3>Marcar Asistencias Semanales</h3>
+                    <div class="form-group">
+                        <label>Seleccionar Trabajador</label>
+                        <select id="asistenciaTrabajador" onchange="cargarAsistencias()"></select>
+                    </div>
+                    <div class="week-selector">
+                        <label style="margin: 0; white-space: nowrap;">Semana:</label>
+                        <input type="number" id="asistenciaSemana" min="1" max="53" placeholder="1-53" onchange="cargarAsistencias()">
+                        <span class="week-info" id="weekDateRange"></span>
+                    </div>
+                    <div id="diasAsistencia"></div>
+                    <button class="btn btn-primary" onclick="guardarAsistencias()">Guardar Asistencias</button>
+                </div>
+            </div>
+
+            <!-- Tab Descuentos/Bonos -->
+            <div id="descuentos" class="tab-content">
+                <h2>Descuentos y Bonificaciones</h2>
+                <div class="grid">
+                    <div class="card">
+                        <h3>Agregar Descuento</h3>
+                        <div class="form-group">
+                            <label>Trabajador</label>
+                            <select id="descuentoTrabajador"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Tipo de Descuento</label>
+                            <select id="descuentoTipo" onchange="actualizarCampoDescuento()">
+                                <option value="ticket">Ticket de Comida (200 MXN)</option>
+                                <option value="prestamo">Préstamo (20% interés)</option>
+                                <option value="otro">Otro</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Monto</label>
+                            <input type="number" id="descuentoMonto" placeholder="Monto del descuento" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label>Semana</label>
+                            <input type="number" id="descuentoSemana" min="1" max="53" placeholder="1-53">
+                        </div>
+                        <button class="btn btn-danger" onclick="agregarDescuento()">Agregar Descuento</button>
+                    </div>
+
+                    <div class="card">
+                        <h3>Agregar Bonificación</h3>
+                        <div class="form-group">
+                            <label>Trabajador</label>
+                            <select id="bonoTrabajador"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Tipo de Bono</label>
+                            <select id="bonoTipo">
+                                <option value="productividad">Productividad</option>
+                                <option value="transporte">Apoyo Transporte</option>
+                                <option value="otro">Otro</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Monto</label>
+                            <input type="number" id="bonoMonto" placeholder="Monto del bono" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label>Semana</label>
+                            <input type="number" id="bonoSemana" min="1" max="53" placeholder="1-53">
+                        </div>
+                        <button class="btn btn-success" onclick="agregarBono()">Agregar Bonificación</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Nómina -->
+            <div id="nomina" class="tab-content">
+                <h2>Cálculo de Nómina</h2>
+                <div class="card">
+                    <h3>Seleccionar Período</h3>
+                    <div class="week-selector">
+                        <label style="margin: 0;">Semana:</label>
+                        <input type="number" id="nominaSemana" min="1" max="53" placeholder="1-53" onchange="calcularNomina()">
+                        <span class="week-info" id="nominaWeekDateRange"></span>
+                    </div>
+                </div>
+                <div id="resumenNomina"></div>
+                <div id="detalleNomina"></div>
+            </div>
+
+            <!-- Tab Reportes -->
+            <div id="reportes" class="tab-content">
+                <h2>Generar Reportes PDF</h2>
+                <div class="grid">
+                    <div class="card">
+                        <h3>Reporte Individual</h3>
+                        <div class="form-group">
+                            <label>Trabajador</label>
+                            <select id="reporteTrabajador"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Semana</label>
+                            <input type="number" id="reporteSemana" min="1" max="53" placeholder="1-53">
+                        </div>
+                        <button class="btn btn-primary" onclick="generarReporteIndividual()">Generar PDF</button>
+                    </div>
+
+                    <div class="card">
+                        <h3>Reporte por Categoría</h3>
+                        <div class="form-group">
+                            <label>Categoría</label>
+                            <select id="reporteCategoria"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Semana</label>
+                            <input type="number" id="reporteCategoriaSemana" min="1" max="53" placeholder="1-53">
+                        </div>
+                        <button class="btn btn-primary" onclick="generarReporteCategoria()">Generar PDF</button>
+                    </div>
+
+                    <div class="card">
+                        <h3>Reporte General</h3>
+                        <div class="form-group">
+                            <label>Semana</label>
+                            <input type="number" id="reporteGeneralSemana" min="1" max="53" placeholder="1-53">
+                        </div>
+                        <button class="btn btn-primary" onclick="generarReporteGeneral()">Generar PDF</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Respaldo -->
+            <div id="respaldo" class="tab-content">
+                <h2>💾 Respaldo de Información</h2>
+                <p style="color: #6c757d; margin-bottom: 30px;">Exporta e importa todos tus datos para usarlos en otro dispositivo o como respaldo de seguridad.</p>
+                
+                <div class="grid">
+                    <div class="card" style="border-left-color: #28a745;">
+                        <h3>📤 Exportar Datos</h3>
+                        <p style="margin-bottom: 20px; color: #6c757d;">Descarga un archivo con toda tu información: categorías, trabajadores, asistencias, descuentos y bonos.</p>
+                        <button class="btn btn-success" onclick="exportarDatos()">
+                            <span style="font-size: 18px;">⬇️</span> Descargar Respaldo
+                        </button>
+                        <div style="margin-top: 15px; padding: 15px; background: #d4edda; border-radius: 8px; font-size: 14px;">
+                            <strong>💡 Consejo:</strong> Guarda este archivo en un lugar seguro. Podrás restaurar toda tu información en cualquier momento.
+                        </div>
+                    </div>
+
+                    <div class="card" style="border-left-color: #667eea;">
+                        <h3>📥 Importar Datos</h3>
+                        <p style="margin-bottom: 20px; color: #6c757d;">Carga un archivo de respaldo previamente exportado para restaurar tu información.</p>
+                        <input type="file" id="archivoRespaldo" accept=".json" style="display: none;" onchange="importarDatos(event)">
+                        <button class="btn btn-primary" onclick="document.getElementById('archivoRespaldo').click()">
+                            <span style="font-size: 18px;">⬆️</span> Cargar Respaldo
+                        </button>
+                        <div style="margin-top: 15px; padding: 15px; background: #cfe2ff; border-radius: 8px; font-size: 14px;">
+                            <strong>⚠️ Importante:</strong> Al importar datos, se reemplazará toda la información actual del sistema.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 30px; background: linear-gradient(135deg, #fff5f5 0%, #ffe5e5 100%); border-left-color: #dc3545;">
+                    <h3 style="color: #dc3545;">🗑️ Eliminar Todos los Datos</h3>
+                    <p style="margin-bottom: 20px; color: #721c24;">Esta acción eliminará permanentemente toda la información del sistema. No se puede deshacer.</p>
+                    <button class="btn btn-danger" onclick="eliminarTodosDatos()">
+                        Borrar Toda la Información
+                    </button>
+                </div>
+
+                <div id="estadisticasRespaldo" style="margin-top: 30px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuración de Stripe
+        const STRIPE_PUBLISHABLE_KEY = 'pk_test_51SP9jgCf9Xhg7DfNbZOe0Nj45Ca9FLrnzCmGu0HGSgDHkIncIZ4Cb7xV3qAK3vEGlsrzUW3lblqAz8iEP3Rt82r800HNASuP0U';
+        const STRIPE_PRICE_ID = 'price_1SPBFgCf9Xhg7DfNVw2wWHNq';
+        const stripe = Stripe(STRIPE_PUBLISHABLE_KEY);
+
+        // Base de datos en memoria
+        let db = {
+            categorias: [],
+            trabajadores: [],
+            asistencias: [],
+            descuentos: [],
+            bonos: [],
+            premium: false, // Estado de la suscripción
+            fechaPremium: null, // Fecha de vencimiento premium
+            stripeCustomerId: null, // ID del cliente en Stripe
+            stripeSubscriptionId: null // ID de la suscripción
+        };
+
+        // LÍMITES FREEMIUM
+        const LIMITES = {
+            trabajadores: 5,
+            categorias: 2
+        };
+
+        // Verificar si es usuario premium
+        function esPremium() {
+            if (!db.premium) return false;
+            if (!db.fechaPremium) return false;
+            
+            const ahora = new Date();
+            const vencimiento = new Date(db.fechaPremium);
+            
+            if (ahora > vencimiento) {
+                db.premium = false;
+                guardarDatos();
+                return false;
+            }
+            
+            return true;
+        }
+
+        // Mostrar banner premium
+        function mostrarBannerPremium() {
+            const header = document.querySelector('.header');
+            const bannerExistente = document.getElementById('premium-banner');
+            
+            if (bannerExistente) {
+                bannerExistente.remove();
+            }
+
+            if (!esPremium()) {
+                const banner = document.createElement('div');
+                banner.id = 'premium-banner';
+                banner.style.cssText = 'background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%); padding: 12px 20px; text-align: center; color: #333; font-weight: 600; cursor: pointer; border-bottom: 3px solid #f0c800;';
+                banner.innerHTML = `
+                    <span style="font-size: 18px;">⭐</span>
+                    <span style="margin: 0 10px;">Versión GRATUITA (${db.trabajadores.length}/5 trabajadores, ${db.categorias.length}/2 categorías)</span>
+                    <button onclick="mostrarModalPremium()" style="background: #333; color: white; border: none; padding: 8px 20px; border-radius: 20px; font-weight: bold; cursor: pointer; margin-left: 15px;">
+                        🚀 ACTUALIZAR A PREMIUM
+                    </button>
+                `;
+                header.insertAdjacentElement('afterend', banner);
+            } else {
+                const banner = document.createElement('div');
+                banner.id = 'premium-banner';
+                banner.style.cssText = 'background: linear-gradient(135deg, #28a745 0%, #20c997 100%); padding: 12px 20px; text-align: center; color: white; font-weight: 600; border-bottom: 3px solid #1e7e34;';
+                
+                const diasRestantes = Math.ceil((new Date(db.fechaPremium) - new Date()) / (1000 * 60 * 60 * 24));
+                banner.innerHTML = `
+                    <span style="font-size: 18px;">👑</span>
+                    <span style="margin: 0 10px;">USUARIO PREMIUM - ${diasRestantes} días restantes</span>
+                `;
+                header.insertAdjacentElement('afterend', banner);
+            }
+        }
+
+        // Modal Premium
+        function mostrarModalPremium() {
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 20px;';
+            
+            modal.innerHTML = `
+                <div style="background: white; border-radius: 20px; max-width: 600px; width: 100%; max-height: 90vh; overflow-y: auto; position: relative;">
+                    <button onclick="this.closest('div').parentElement.remove()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 30px; cursor: pointer; color: #999;">×</button>
+                    
+                    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 40px; text-align: center; color: white; border-radius: 20px 20px 0 0;">
+                        <div style="font-size: 60px; margin-bottom: 15px;">👑</div>
+                        <h2 style="font-size: 32px; margin-bottom: 10px;">Actualizar a PREMIUM</h2>
+                        <p style="font-size: 18px; opacity: 0.95;">Desbloquea todo el potencial del sistema</p>
+                    </div>
+                    
+                    <div style="padding: 40px;">
+                        <div style="text-align: center; margin-bottom: 30px;">
+                            <div style="font-size: 48px; font-weight: bold; color: #667eea; margin-bottom: 5px;">$149 <span style="font-size: 24px;">MXN</span></div>
+                            <div style="color: #6c757d;">por mes</div>
+                            <div style="background: #d4edda; color: #155724; padding: 8px 15px; border-radius: 20px; display: inline-block; margin-top: 10px; font-weight: 600;">
+                                💰 Ahorra $300: Plan anual $1,490 MXN
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom: 30px;">
+                            <h3 style="font-size: 20px; margin-bottom: 20px; color: #333;">✨ Beneficios Premium:</h3>
+                            <div style="display: grid; gap: 12px;">
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <span style="color: #28a745; font-size: 20px;">✓</span>
+                                    <span><strong>Trabajadores ilimitados</strong> (actualmente: 5 máximo)</span>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <span style="color: #28a745; font-size: 20px;">✓</span>
+                                    <span><strong>Categorías ilimitadas</strong> (actualmente: 2 máximo)</span>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <span style="color: #28a745; font-size: 20px;">✓</span>
+                                    <span><strong>Reportes PDF profesionales</strong></span>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <span style="color: #28a745; font-size: 20px;">✓</span>
+                                    <span><strong>Respaldo y exportación de datos</strong></span>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <span style="color: #28a745; font-size: 20px;">✓</span>
+                                    <span><strong>Gestión de múltiples obras</strong></span>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <span style="color: #28a745; font-size: 20px;">✓</span>
+                                    <span><strong>Soporte prioritario</strong></span>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <span style="color: #28a745; font-size: 20px;">✓</span>
+                                    <span><strong>Actualizaciones premium</strong></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="activarPremiumDemo()" style="width: 100%; padding: 18px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 12px; font-size: 18px; font-weight: bold; cursor: pointer; margin-bottom: 15px;">
+                            🚀 ACTIVAR PREMIUM AHORA
+                        </button>
+
+                        <div style="text-align: center; margin-top: 15px;">
+                            <button onclick="activarPruebaPremium()" style="background: none; border: none; color: #667eea; text-decoration: underline; cursor: pointer; font-size: 14px;">
+                                🎁 Probar GRATIS por 7 días
+                            </button>
+                        </div>
+
+                        <div style="text-align: center; margin-top: 20px; padding-top: 20px; border-top: 1px solid #dee2e6; color: #6c757d; font-size: 13px;">
+                            <p>💳 Pago seguro · 🔒 Cancela cuando quieras · ✅ Garantía de 30 días</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+        }
+
+        // Activar premium (simulado para demostración)
+        async function activarPremiumDemo() {
+            const modal = event.target.closest('[style*="position: fixed"]');
+            
+            // Mostrar loader
+            const modalContent = modal.querySelector('div[style*="background: white"]');
+            modalContent.innerHTML = `
+                <div style="padding: 60px; text-align: center;">
+                    <div style="font-size: 60px; margin-bottom: 20px;">⏳</div>
+                    <h3 style="font-size: 24px; margin-bottom: 15px; color: #333;">Redirigiendo a pago seguro...</h3>
+                    <p style="color: #6c757d; margin-bottom: 30px;">Serás redirigido a Stripe para completar tu pago de forma segura.</p>
+                    <div style="width: 100%; height: 4px; background: #e9ecef; border-radius: 2px; overflow: hidden;">
+                        <div style="width: 0%; height: 100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); animation: progress 2s ease-in-out infinite;"></div>
+                    </div>
+                </div>
+                <style>
+                    @keyframes progress {
+                        0% { width: 0%; }
+                        50% { width: 70%; }
+                        100% { width: 100%; }
+                    }
+                </style>
+            `;
+
+            try {
+                // Llamar a la función de Netlify
+                const response = await fetch('/.netlify/functions/create-checkout', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        priceId: STRIPE_PRICE_ID,
+                        successUrl: window.location.origin + window.location.pathname + '?session_id={CHECKOUT_SESSION_ID}&premium=success',
+                        cancelUrl: window.location.origin + window.location.pathname + '?premium=cancelled'
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Error al crear sesión de pago');
+                }
+
+                const data = await response.json();
+
+                // Redirigir a Stripe Checkout
+                window.location.href = data.url;
+
+            } catch (error) {
+                console.error('Error:', error);
+                modal.remove();
+                
+                // Si falla, mostrar opciones alternativas
+                alert('⚠️ Error al conectar con Stripe.\n\nPor favor verifica que:\n1. Las funciones de Netlify estén desplegadas\n2. Las variables de entorno estén configuradas\n\nMientras tanto, puedes activar la prueba DEMO.');
+                mostrarModalPremium();
+            }
+        }
+
+        // Activar prueba premium
+        function activarPruebaPremium() {
+            const confirmacion = confirm('🎁 ¿Activar prueba GRATUITA de 7 días?\n\nTendrás acceso completo a todas las funciones premium sin costo alguno.');
+            if (confirmacion) {
+                activarPremium(7);
+                alert('✅ ¡Prueba premium activada por 7 días!\n\nDisfruta de todas las funciones sin límites.');
+                document.querySelector('#premium-banner').parentElement.querySelector('[onclick*="mostrarModalPremium"]').closest('div').remove();
+                mostrarBannerPremium();
+            }
+        }
+
+        // Activar premium por X días
+        function activarPremium(dias) {
+            const fechaVencimiento = new Date();
+            fechaVencimiento.setDate(fechaVencimiento.getDate() + dias);
+            
+            db.premium = true;
+            db.fechaPremium = fechaVencimiento.toISOString();
+            guardarDatos();
+            actualizarVistas();
+        }
+
+        // Cargar datos del localStorage al iniciar
+        function cargarDatos() {
+            const datosGuardados = localStorage.getItem('nominaDB');
+            if (datosGuardados) {
+                db = JSON.parse(datosGuardados);
+                // Asegurar que existan los campos premium
+                if (db.premium === undefined) db.premium = false;
+                if (db.fechaPremium === undefined) db.fechaPremium = null;
+                if (db.stripeCustomerId === undefined) db.stripeCustomerId = null;
+                if (db.stripeSubscriptionId === undefined) db.stripeSubscriptionId = null;
+            }
+            
+            // Verificar si viene de un pago exitoso
+            verificarPagoExitoso();
+            
+            actualizarVistas();
+            mostrarBannerPremium();
+        }
+
+        // Verificar si el usuario regresa de Stripe
+        function verificarPagoExitoso() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const sessionId = urlParams.get('session_id');
+            const premiumStatus = urlParams.get('premium');
+            
+            if (premiumStatus === 'success' && sessionId) {
+                // Pago exitoso
+                activarPremium(30); // Activar por 30 días como prueba
+                
+                // Limpiar URL
+                window.history.replaceState({}, document.title, window.location.pathname);
+                
+                // Mostrar mensaje de éxito
+                setTimeout(() => {
+                    alert('🎉 ¡Pago exitoso!\n\n✅ Tu cuenta Premium ha sido activada.\n\nYa puedes disfrutar de todas las funciones ilimitadas.');
+                }, 500);
+            } else if (premiumStatus === 'cancelled') {
+                // Pago cancelado
+                window.history.replaceState({}, document.title, window.location.pathname);
+                alert('❌ Pago cancelado\n\nNo se realizó ningún cargo. Puedes intentarlo nuevamente cuando lo desees.');
+            }
+        }
+
+        // Guardar datos en localStorage
+        function guardarDatos() {
+            localStorage.setItem('nominaDB', JSON.stringify(db));
+        }
+
+        // Obtener rango de fechas para una semana
+        function getWeekDateRange(weekNumber, year = new Date().getFullYear()) {
+            const firstDayOfYear = new Date(year, 0, 1);
+            const daysOffset = (weekNumber - 1) * 7;
+            const weekStart = new Date(firstDayOfYear.getTime() + daysOffset * 24 * 60 * 60 * 1000);
+            
+            // Ajustar al lunes más cercano
+            const dayOfWeek = weekStart.getDay();
+            const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+            weekStart.setDate(weekStart.getDate() + diff);
+            
+            const weekEnd = new Date(weekStart);
+            weekEnd.setDate(weekStart.getDate() + 5); // Sábado
+            
+            const options = { day: '2-digit', month: 'short' };
+            return `${weekStart.toLocaleDateString('es-MX', options)} - ${weekEnd.toLocaleDateString('es-MX', options)}`;
+        }
+
+        // Actualizar visualización de semana
+        function updateWeekDisplay(inputId, displayId) {
+            const weekNumber = parseInt(document.getElementById(inputId).value);
+            const display = document.getElementById(displayId);
+            if (weekNumber >= 1 && weekNumber <= 53) {
+                display.textContent = getWeekDateRange(weekNumber);
+            } else {
+                display.textContent = '';
+            }
+        }
+
+        // Cambiar de tab
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+            
+            actualizarVistas();
+        }
+
+        // CATEGORÍAS
+        function agregarCategoria() {
+            const nombre = document.getElementById('categoriaNombre').value.trim();
+            const sueldo = parseFloat(document.getElementById('categoriaSueldo').value);
+
+            if (!nombre || !sueldo || sueldo <= 0) {
+                alert('Por favor complete todos los campos correctamente');
+                return;
+            }
+
+            // Verificar límite freemium
+            if (!esPremium() && db.categorias.length >= LIMITES.categorias) {
+                alert('⚠️ Has alcanzado el límite de ' + LIMITES.categorias + ' categorías en la versión gratuita.\n\n🚀 Actualiza a PREMIUM para agregar categorías ilimitadas.');
+                mostrarModalPremium();
+                return;
+            }
+
+            db.categorias.push({
+                id: Date.now(),
+                nombre: nombre,
+                sueldoDiario: sueldo
+            });
+
+            document.getElementById('categoriaNombre').value = '';
+            document.getElementById('categoriaSueldo').value = '';
+            
+            guardarDatos();
+            actualizarVistas();
+            alert('Categoría agregada exitosamente');
+        }
+
+        function eliminarCategoria(id) {
+            if (!confirm('¿Está seguro de eliminar esta categoría?')) return;
+            
+            db.categorias = db.categorias.filter(c => c.id !== id);
+            guardarDatos();
+            actualizarVistas();
+        }
+
+        function mostrarCategorias() {
+            const lista = document.getElementById('listaCategorias');
+            if (db.categorias.length === 0) {
+                lista.innerHTML = '<div class="empty-state"><p>No hay categorías registradas</p></div>';
+                return;
+            }
+
+            lista.innerHTML = '<h3 style="margin-top: 20px;">Categorías Registradas</h3>';
+            db.categorias.forEach(cat => {
+                lista.innerHTML += `
+                    <div class="card">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <h3>${cat.nombre}</h3>
+                                <p>Sueldo Diario: $${cat.sueldoDiario.toFixed(2)} MXN</p>
+                                <p>Sueldo Semanal: $${(cat.sueldoDiario * 6).toFixed(2)} MXN</p>
+                            </div>
+                            <button class="btn btn-danger" onclick="eliminarCategoria(${cat.id})">Eliminar</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // TRABAJADORES
+        function agregarTrabajador() {
+            const nombre = document.getElementById('trabajadorNombre').value.trim();
+            const categoriaId = parseInt(document.getElementById('trabajadorCategoria').value);
+
+            if (!nombre || !categoriaId) {
+                alert('Por favor complete todos los campos');
+                return;
+            }
+
+            // Verificar límite freemium
+            if (!esPremium() && db.trabajadores.length >= LIMITES.trabajadores) {
+                alert('⚠️ Has alcanzado el límite de ' + LIMITES.trabajadores + ' trabajadores en la versión gratuita.\n\n🚀 Actualiza a PREMIUM para agregar trabajadores ilimitados.');
+                mostrarModalPremium();
+                return;
+            }
+
+            db.trabajadores.push({
+                id: Date.now(),
+                nombre: nombre,
+                categoriaId: categoriaId
+            });
+
+            document.getElementById('trabajadorNombre').value = '';
+            
+            guardarDatos();
+            actualizarVistas();
+            alert('Trabajador agregado exitosamente');
+        }
+
+        function eliminarTrabajador(id) {
+            if (!confirm('¿Está seguro de eliminar este trabajador?')) return;
+            
+            db.trabajadores = db.trabajadores.filter(t => t.id !== id);
+            guardarDatos();
+            actualizarVistas();
+        }
+
+        function mostrarTrabajadores() {
+            const lista = document.getElementById('listaTrabajadores');
+            if (db.trabajadores.length === 0) {
+                lista.innerHTML = '<div class="empty-state"><p>No hay trabajadores registrados</p></div>';
+                return;
+            }
+
+            lista.innerHTML = '<h3 style="margin: 20px 0;">Trabajadores Registrados</h3>';
+            
+            db.trabajadores.forEach(trab => {
+                const cat = db.categorias.find(c => c.id === trab.categoriaId);
+                lista.innerHTML += `
+                    <div class="worker-card">
+                        <div class="worker-header">
+                            <div class="worker-name">${trab.nombre}</div>
+                            <button class="btn btn-danger" onclick="eliminarTrabajador(${trab.id})">Eliminar</button>
+                        </div>
+                        <div class="worker-info">
+                            <div class="info-item">
+                                <span class="info-label">Categoría</span>
+                                <span class="category-badge">${cat ? cat.nombre : 'Sin categoría'}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Sueldo Diario</span>
+                                <span class="info-value">$${cat ? cat.sueldoDiario.toFixed(2) : '0.00'} MXN</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Sueldo Semanal</span>
+                                <span class="info-value">$${cat ? (cat.sueldoDiario * 6).toFixed(2) : '0.00'} MXN</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // ASISTENCIAS
+        function cargarAsistencias() {
+            const trabajadorId = parseInt(document.getElementById('asistenciaTrabajador').value);
+            const semana = parseInt(document.getElementById('asistenciaSemana').value);
+
+            updateWeekDisplay('asistenciaSemana', 'weekDateRange');
+
+            if (!trabajadorId || !semana) return;
+
+            const diasDiv = document.getElementById('diasAsistencia');
+            const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+            
+            const asistenciaExistente = db.asistencias.find(a => 
+                a.trabajadorId === trabajadorId && a.semana === semana
+            );
+
+            diasDiv.innerHTML = '<div class="attendance-grid">';
+            dias.forEach((dia, index) => {
+                const checked = asistenciaExistente && asistenciaExistente.dias[index] ? 'checked' : '';
+                diasDiv.innerHTML += `
+                    <label class="day-checkbox">
+                        <input type="checkbox" id="dia${index}" ${checked}>
+                        <span>${dia}</span>
+                    </label>
+                `;
+            });
+            diasDiv.innerHTML += '</div>';
+        }
+
+        function guardarAsistencias() {
+            const trabajadorId = parseInt(document.getElementById('asistenciaTrabajador').value);
+            const semana = parseInt(document.getElementById('asistenciaSemana').value);
+
+            if (!trabajadorId || !semana) {
+                alert('Seleccione trabajador y semana');
+                return;
+            }
+
+            const dias = [];
+            for (let i = 0; i < 6; i++) {
+                dias.push(document.getElementById(`dia${i}`)?.checked || false);
+            }
+
+            const index = db.asistencias.findIndex(a => 
+                a.trabajadorId === trabajadorId && a.semana === semana
+            );
+
+            if (index >= 0) {
+                db.asistencias[index].dias = dias;
+            } else {
+                db.asistencias.push({
+                    trabajadorId: trabajadorId,
+                    semana: semana,
+                    dias: dias
+                });
+            }
+
+            guardarDatos();
+            alert('Asistencias guardadas exitosamente');
+        }
+
+        // DESCUENTOS
+        function actualizarCampoDescuento() {
+            const tipo = document.getElementById('descuentoTipo').value;
+            const montoInput = document.getElementById('descuentoMonto');
+            
+            if (tipo === 'ticket') {
+                montoInput.value = 200;
+            } else {
+                montoInput.value = '';
+            }
+        }
+
+        function agregarDescuento() {
+            const trabajadorId = parseInt(document.getElementById('descuentoTrabajador').value);
+            const tipo = document.getElementById('descuentoTipo').value;
+            let monto = parseFloat(document.getElementById('descuentoMonto').value);
+            const semana = parseInt(document.getElementById('descuentoSemana').value);
+
+            if (!trabajadorId || !monto || !semana) {
+                alert('Complete todos los campos');
+                return;
+            }
+
+            if (tipo === 'prestamo') {
+                monto = monto * 1.20;
+            }
+
+            db.descuentos.push({
+                id: Date.now(),
+                trabajadorId: trabajadorId,
+                tipo: tipo,
+                monto: monto,
+                semana: semana
+            });
+
+            document.getElementById('descuentoMonto').value = '';
+            guardarDatos();
+            alert('Descuento agregado exitosamente');
+        }
+
+        function agregarBono() {
+            const trabajadorId = parseInt(document.getElementById('bonoTrabajador').value);
+            const tipo = document.getElementById('bonoTipo').value;
+            const monto = parseFloat(document.getElementById('bonoMonto').value);
+            const semana = parseInt(document.getElementById('bonoSemana').value);
+
+            if (!trabajadorId || !monto || !semana) {
+                alert('Complete todos los campos');
+                return;
+            }
+
+            db.bonos.push({
+                id: Date.now(),
+                trabajadorId: trabajadorId,
+                tipo: tipo,
+                monto: monto,
+                semana: semana
+            });
+
+            document.getElementById('bonoMonto').value = '';
+            guardarDatos();
+            alert('Bonificación agregada exitosamente');
+        }
+
+        // NÓMINA
+        function calcularNomina() {
+            const semana = parseInt(document.getElementById('nominaSemana').value);
+            if (!semana || semana < 1 || semana > 53) {
+                document.getElementById('resumenNomina').innerHTML = '';
+                document.getElementById('detalleNomina').innerHTML = '';
+                return;
+            }
+
+            updateWeekDisplay('nominaSemana', 'nominaWeekDateRange');
+
+            let totalNomina = 0;
+            let totalUtilidad = 0;
+            const detalles = [];
+
+            db.trabajadores.forEach(trab => {
+                const cat = db.categorias.find(c => c.id === trab.categoriaId);
+                if (!cat) return;
+
+                const asistencia = db.asistencias.find(a => 
+                    a.trabajadorId === trab.id && a.semana === semana
+                );
+                const diasTrabajados = asistencia ? asistencia.dias.filter(d => d).length : 0;
+                
+                const sueldoBruto = cat.sueldoDiario * diasTrabajados;
+                
+                const descuentos = db.descuentos
+                    .filter(d => d.trabajadorId === trab.id && d.semana === semana)
+                    .reduce((sum, d) => sum + d.monto, 0);
+                
+                const bonos = db.bonos
+                    .filter(b => b.trabajadorId === trab.id && b.semana === semana)
+                    .reduce((sum, b) => sum + b.monto, 0);
+                
+                const sueldoNeto = sueldoBruto - descuentos + bonos;
+                const utilidad = sueldoBruto * 0.10;
+
+                totalNomina += sueldoNeto;
+                totalUtilidad += utilidad;
+
+                detalles.push({
+                    nombre: trab.nombre,
+                    categoria: cat.nombre,
+                    diasTrabajados: diasTrabajados,
+                    sueldoBruto: sueldoBruto,
+                    descuentos: descuentos,
+                    bonos: bonos,
+                    sueldoNeto: sueldoNeto,
+                    utilidad: utilidad
+                });
+            });
+
+            mostrarResumenNomina(totalNomina, totalUtilidad, detalles, semana);
+        }
+
+        function mostrarResumenNomina(total, utilidad, detalles, semana) {
+            const resumen = document.getElementById('resumenNomina');
+            resumen.innerHTML = `
+                <div class="summary">
+                    <h3>Resumen de Nómina - Semana ${semana}</h3>
+                    <div class="summary-grid">
+                        <div class="summary-item">
+                            <h4>Total Nómina Trabajadores</h4>
+                            <p>${total.toFixed(2)}</p>
+                        </div>
+                        <div class="summary-item">
+                            <h4>Utilidad Contratista (10%)</h4>
+                            <p>${utilidad.toFixed(2)}</p>
+                        </div>
+                        <div class="summary-item">
+                            <h4>Total a Pagar</h4>
+                            <p>${(total + utilidad).toFixed(2)}</p>
+                        </div>
+                        <div class="summary-item">
+                            <h4>Trabajadores</h4>
+                            <p>${detalles.length}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const detalle = document.getElementById('detalleNomina');
+            if (detalles.length === 0) {
+                detalle.innerHTML = '<div class="empty-state"><p>No hay registros para esta semana</p></div>';
+                return;
+            }
+
+            detalle.innerHTML = '<h3>Detalle por Trabajador</h3><table><thead><tr><th>Nombre</th><th>Categoría</th><th>Días</th><th>Sueldo Bruto</th><th>Descuentos</th><th>Bonos</th><th>Sueldo Neto</th><th>Utilidad (10%)</th></tr></thead><tbody>';
+            
+            detalles.forEach(d => {
+                detalle.innerHTML += `
+                    <tr>
+                        <td><strong>${d.nombre}</strong></td>
+                        <td>${d.categoria}</td>
+                        <td style="text-align: center;">${d.diasTrabajados}</td>
+                        <td>${d.sueldoBruto.toFixed(2)}</td>
+                        <td class="money-negative">${d.descuentos > 0 ? '-' : ''}${d.descuentos.toFixed(2)}</td>
+                        <td class="money-positive">${d.bonos > 0 ? '+' : ''}${d.bonos.toFixed(2)}</td>
+                        <td><strong>${d.sueldoNeto.toFixed(2)}</strong></td>
+                        <td style="color: #667eea;"><strong>${d.utilidad.toFixed(2)}</strong></td>
+                    </tr>
+                `;
+            });
+            detalle.innerHTML += '</tbody></table>';
+        }
+
+        // REPORTES PDF
+        function generarReporteIndividual() {
+            // Verificar premium
+            if (!esPremium()) {
+                alert('⚠️ Los reportes PDF son una función PREMIUM.\n\n🚀 Actualiza tu plan para desbloquear esta funcionalidad.');
+                mostrarModalPremium();
+                return;
+            }
+
+            const trabajadorId = parseInt(document.getElementById('reporteTrabajador').value);
+            const semana = parseInt(document.getElementById('reporteSemana').value);
+
+            if (!trabajadorId || !semana) {
+                alert('Seleccione trabajador y semana');
+                return;
+            }
+
+            const trabajador = db.trabajadores.find(t => t.id === trabajadorId);
+            const cat = db.categorias.find(c => c.id === trabajador.categoriaId);
+            const asistencia = db.asistencias.find(a => 
+                a.trabajadorId === trabajadorId && a.semana === semana
+            );
+
+            const diasTrabajados = asistencia ? asistencia.dias.filter(d => d).length : 0;
+            const sueldoBruto = cat.sueldoDiario * diasTrabajados;
+            
+            const descuentos = db.descuentos
+                .filter(d => d.trabajadorId === trabajadorId && d.semana === semana);
+            const totalDescuentos = descuentos.reduce((sum, d) => sum + d.monto, 0);
+            
+            const bonos = db.bonos
+                .filter(b => b.trabajadorId === trabajadorId && b.semana === semana);
+            const totalBonos = bonos.reduce((sum, b) => sum + b.monto, 0);
+            
+            const sueldoNeto = sueldoBruto - totalDescuentos + totalBonos;
+            const utilidad = sueldoBruto * 0.10;
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            // Encabezado
+            doc.setFillColor(102, 126, 234);
+            doc.rect(0, 0, 210, 40, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(22);
+            doc.text('Reporte de Nómina Individual', 105, 20, { align: 'center' });
+            doc.setFontSize(12);
+            doc.text(`Semana ${semana} - ${getWeekDateRange(semana)}`, 105, 30, { align: 'center' });
+
+            // Información del trabajador
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(16);
+            doc.text('Datos del Trabajador', 20, 55);
+            
+            doc.setFontSize(11);
+            doc.text(`Nombre: ${trabajador.nombre}`, 20, 65);
+            doc.text(`Categoría: ${cat.nombre}`, 20, 72);
+            doc.text(`Sueldo Diario: ${cat.sueldoDiario.toFixed(2)} MXN`, 20, 79);
+
+            // Asistencias
+            doc.setFontSize(16);
+            doc.text('Asistencias', 20, 95);
+            
+            const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+            let yPos = 105;
+            
+            // Calcular asistencias y ausencias
+            const diasAsistidos = asistencia ? asistencia.dias.filter(d => d).length : 0;
+            const diasAusentes = 6 - diasAsistidos;
+            
+            // Mostrar resumen visual de asistencias
+            doc.setFillColor(40, 167, 69);
+            doc.roundedRect(20, yPos, 80, 25, 3, 3, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(12);
+            doc.text('✓ Días Asistidos', 60, yPos + 10, { align: 'center' });
+            doc.setFontSize(20);
+            doc.setFont(undefined, 'bold');
+            doc.text(`${diasAsistidos}`, 60, yPos + 20, { align: 'center' });
+            doc.setFont(undefined, 'normal');
+            
+            doc.setFillColor(220, 53, 69);
+            doc.roundedRect(110, yPos, 80, 25, 3, 3, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(12);
+            doc.text('✗ Ausencias', 150, yPos + 10, { align: 'center' });
+            doc.setFontSize(20);
+            doc.setFont(undefined, 'bold');
+            doc.text(`${diasAusentes}`, 150, yPos + 20, { align: 'center' });
+            doc.setFont(undefined, 'normal');
+            
+            yPos += 35;
+            
+            // Detalle por día
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(11);
+            dias.forEach((dia, i) => {
+                const asistio = asistencia && asistencia.dias[i];
+                if (asistio) {
+                    doc.setTextColor(40, 167, 69);
+                    doc.text(`✓ ${dia}`, 20, yPos);
+                } else {
+                    doc.setTextColor(220, 53, 69);
+                    doc.text(`✗ ${dia}`, 20, yPos);
+                }
+                doc.setTextColor(0, 0, 0);
+                yPos += 7;
+            });
+
+            // Cálculos
+            doc.setFontSize(16);
+            doc.text('Cálculo de Nómina', 20, yPos + 20);
+            doc.setFontSize(11);
+            yPos += 30;
+            doc.text(`Sueldo Bruto: ${sueldoBruto.toFixed(2)}`, 20, yPos);
+            
+            // Descuentos
+            if (descuentos.length > 0) {
+                yPos += 10;
+                doc.text('Descuentos:', 20, yPos);
+                descuentos.forEach(d => {
+                    yPos += 7;
+                    const tipoNombre = d.tipo === 'ticket' ? 'Ticket Comida' : 
+                                      d.tipo === 'prestamo' ? 'Préstamo (20% int.)' : 'Otro';
+                    doc.text(`  - ${tipoNombre}: ${d.monto.toFixed(2)}`, 25, yPos);
+                });
+                yPos += 7;
+                doc.text(`Total Descuentos: ${totalDescuentos.toFixed(2)}`, 20, yPos);
+            }
+
+            // Bonos
+            if (bonos.length > 0) {
+                yPos += 10;
+                doc.text('Bonificaciones:', 20, yPos);
+                bonos.forEach(b => {
+                    yPos += 7;
+                    const tipoNombre = b.tipo === 'productividad' ? 'Productividad' : 
+                                      b.tipo === 'transporte' ? 'Apoyo Transporte' : 'Otro';
+                    doc.text(`  + ${tipoNombre}: ${b.monto.toFixed(2)}`, 25, yPos);
+                });
+                yPos += 7;
+                doc.text(`Total Bonos: ${totalBonos.toFixed(2)}`, 20, yPos);
+            }
+
+            // Total
+            yPos += 15;
+            doc.setFontSize(14);
+            doc.setDrawColor(102, 126, 234);
+            doc.setLineWidth(0.5);
+            doc.line(20, yPos - 5, 190, yPos - 5);
+            doc.text(`Sueldo Neto a Pagar: ${sueldoNeto.toFixed(2)} MXN`, 20, yPos);
+            doc.text(`Utilidad Contratista (10%): ${utilidad.toFixed(2)} MXN`, 20, yPos + 10);
+
+            // Pie de página
+            doc.setFontSize(9);
+            doc.setTextColor(128, 128, 128);
+            doc.text(`Generado el ${new Date().toLocaleDateString('es-MX')}`, 105, 280, { align: 'center' });
+
+            doc.save(`nomina_${trabajador.nombre.replace(/ /g, '_')}_semana${semana}.pdf`);
+        }
+
+        function generarReporteCategoria() {
+            // Verificar premium
+            if (!esPremium()) {
+                alert('⚠️ Los reportes PDF son una función PREMIUM.\n\n🚀 Actualiza tu plan para desbloquear esta funcionalidad.');
+                mostrarModalPremium();
+                return;
+            }
+
+            const categoriaId = parseInt(document.getElementById('reporteCategoria').value);
+            const semana = parseInt(document.getElementById('reporteCategoriaSemana').value);
+
+            if (!categoriaId || !semana) {
+                alert('Seleccione categoría y semana');
+                return;
+            }
+
+            const categoria = db.categorias.find(c => c.id === categoriaId);
+            const trabajadoresCategoria = db.trabajadores.filter(t => t.categoriaId === categoriaId);
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            // Encabezado
+            doc.setFillColor(102, 126, 234);
+            doc.rect(0, 0, 210, 40, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(20);
+            doc.text('Reporte por Categoría', 105, 20, { align: 'center' });
+            doc.setFontSize(12);
+            doc.text(`${categoria.nombre} - Semana ${semana}`, 105, 30, { align: 'center' });
+
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(11);
+            let yPos = 55;
+
+            let totalCategoria = 0;
+            let totalUtilidadCategoria = 0;
+
+            trabajadoresCategoria.forEach((trab, index) => {
+                if (yPos > 250) {
+                    doc.addPage();
+                    yPos = 20;
+                }
+
+                const asistencia = db.asistencias.find(a => 
+                    a.trabajadorId === trab.id && a.semana === semana
+                );
+                const diasTrabajados = asistencia ? asistencia.dias.filter(d => d).length : 0;
+                const sueldoBruto = categoria.sueldoDiario * diasTrabajados;
+                
+                const descuentos = db.descuentos
+                    .filter(d => d.trabajadorId === trab.id && d.semana === semana)
+                    .reduce((sum, d) => sum + d.monto, 0);
+                
+                const bonos = db.bonos
+                    .filter(b => b.trabajadorId === trab.id && b.semana === semana)
+                    .reduce((sum, b) => sum + b.monto, 0);
+                
+                const sueldoNeto = sueldoBruto - descuentos + bonos;
+                const utilidad = sueldoBruto * 0.10;
+
+                totalCategoria += sueldoNeto;
+                totalUtilidadCategoria += utilidad;
+
+                doc.setFontSize(12);
+                doc.text(`${index + 1}. ${trab.nombre}`, 20, yPos);
+                doc.setFontSize(10);
+                yPos += 7;
+                doc.text(`Días trabajados: ${diasTrabajados}`, 25, yPos);
+                yPos += 6;
+                doc.text(`Sueldo Bruto: ${sueldoBruto.toFixed(2)}`, 25, yPos);
+                yPos += 6;
+                doc.text(`Descuentos: ${descuentos.toFixed(2)} | Bonos: ${bonos.toFixed(2)}`, 25, yPos);
+                yPos += 6;
+                doc.text(`Sueldo Neto: ${sueldoNeto.toFixed(2)} | Utilidad: ${utilidad.toFixed(2)}`, 25, yPos);
+                yPos += 12;
+            });
+
+            // Resumen
+            yPos += 5;
+            doc.setDrawColor(102, 126, 234);
+            doc.setLineWidth(0.5);
+            doc.line(20, yPos, 190, yPos);
+            yPos += 10;
+            doc.setFontSize(14);
+            doc.text(`Total Nómina Categoría: ${totalCategoria.toFixed(2)} MXN`, 20, yPos);
+            yPos += 10;
+            doc.text(`Total Utilidad Contratista: ${totalUtilidadCategoria.toFixed(2)} MXN`, 20, yPos);
+
+            doc.setFontSize(9);
+            doc.setTextColor(128, 128, 128);
+            doc.text(`Generado el ${new Date().toLocaleDateString('es-MX')}`, 105, 280, { align: 'center' });
+
+            doc.save(`nomina_categoria_${categoria.nombre.replace(/ /g, '_')}_semana${semana}.pdf`);
+        }
+
+        function generarReporteGeneral() {
+            // Verificar premium
+            if (!esPremium()) {
+                alert('⚠️ Los reportes PDF son una función PREMIUM.\n\n🚀 Actualiza tu plan para desbloquear esta funcionalidad.');
+                mostrarModalPremium();
+                return;
+            }
+
+            const semana = parseInt(document.getElementById('reporteGeneralSemana').value);
+
+            if (!semana) {
+                alert('Seleccione una semana');
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            // Encabezado
+            doc.setFillColor(102, 126, 234);
+            doc.rect(0, 0, 210, 40, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(22);
+            doc.text('Reporte General de Nómina', 105, 20, { align: 'center' });
+            doc.setFontSize(12);
+            doc.text(`Semana ${semana} - ${getWeekDateRange(semana)}`, 105, 30, { align: 'center' });
+
+            doc.setTextColor(0, 0, 0);
+            let yPos = 55;
+
+            let totalGeneral = 0;
+            let totalUtilidadGeneral = 0;
+
+            db.categorias.forEach(cat => {
+                if (yPos > 240) {
+                    doc.addPage();
+                    yPos = 20;
+                }
+
+                const trabajadoresCategoria = db.trabajadores.filter(t => t.categoriaId === cat.id);
+                let totalCategoria = 0;
+                let totalUtilidadCategoria = 0;
+
+                doc.setFontSize(14);
+                doc.setFont(undefined, 'bold');
+                doc.text(`${cat.nombre}`, 20, yPos);
+                doc.setFont(undefined, 'normal');
+                yPos += 8;
+
+                trabajadoresCategoria.forEach(trab => {
+                    const asistencia = db.asistencias.find(a => 
+                        a.trabajadorId === trab.id && a.semana === semana
+                    );
+                    const diasTrabajados = asistencia ? asistencia.dias.filter(d => d).length : 0;
+                    const sueldoBruto = cat.sueldoDiario * diasTrabajados;
+                    
+                    const descuentos = db.descuentos
+                        .filter(d => d.trabajadorId === trab.id && d.semana === semana)
+                        .reduce((sum, d) => sum + d.monto, 0);
+                    
+                    const bonos = db.bonos
+                        .filter(b => b.trabajadorId === trab.id && b.semana === semana)
+                        .reduce((sum, b) => sum + b.monto, 0);
+                    
+                    const sueldoNeto = sueldoBruto - descuentos + bonos;
+                    const utilidad = sueldoBruto * 0.10;
+
+                    totalCategoria += sueldoNeto;
+                    totalUtilidadCategoria += utilidad;
+
+                    doc.setFontSize(10);
+                    doc.text(`${trab.nombre}: ${sueldoNeto.toFixed(2)} (${diasTrabajados} días)`, 25, yPos);
+                    yPos += 6;
+
+                    if (yPos > 270) {
+                        doc.addPage();
+                        yPos = 20;
+                    }
+                });
+
+                doc.setFontSize(11);
+                doc.setFont(undefined, 'bold');
+                doc.text(`Subtotal ${cat.nombre}: ${totalCategoria.toFixed(2)}`, 25, yPos);
+                doc.setFont(undefined, 'normal');
+                yPos += 10;
+
+                totalGeneral += totalCategoria;
+                totalUtilidadGeneral += totalUtilidadCategoria;
+            });
+
+            // Resumen Final
+            yPos += 5;
+            doc.setDrawColor(102, 126, 234);
+            doc.setLineWidth(0.8);
+            doc.line(20, yPos, 190, yPos);
+            yPos += 10;
+            
+            doc.setFontSize(16);
+            doc.setFont(undefined, 'bold');
+            doc.text(`TOTAL NÓMINA TRABAJADORES: ${totalGeneral.toFixed(2)} MXN`, 20, yPos);
+            yPos += 10;
+            doc.text(`TOTAL UTILIDAD CONTRATISTA: ${totalUtilidadGeneral.toFixed(2)} MXN`, 20, yPos);
+            yPos += 10;
+            doc.setFontSize(14);
+            doc.text(`TOTAL A PAGAR: ${(totalGeneral + totalUtilidadGeneral).toFixed(2)} MXN`, 20, yPos);
+
+            doc.setFont(undefined, 'normal');
+            doc.setFontSize(9);
+            doc.setTextColor(128, 128, 128);
+            doc.text(`Generado el ${new Date().toLocaleDateString('es-MX')}`, 105, 280, { align: 'center' });
+
+            doc.save(`nomina_general_semana${semana}.pdf`);
+        }
+
+        // Actualizar todas las vistas
+        function actualizarVistas() {
+            mostrarCategorias();
+            mostrarTrabajadores();
+            actualizarSelects();
+            mostrarEstadisticasRespaldo();
+        }
+
+        function actualizarSelects() {
+            // Actualizar select de categorías en trabajadores
+            const selectCat = document.getElementById('trabajadorCategoria');
+            selectCat.innerHTML = '<option value="">Seleccione categoría</option>';
+            db.categorias.forEach(cat => {
+                selectCat.innerHTML += `<option value="${cat.id}">${cat.nombre}</option>`;
+            });
+
+            // Actualizar selects de trabajadores
+            const selectsTrabajadores = [
+                'asistenciaTrabajador',
+                'descuentoTrabajador',
+                'bonoTrabajador',
+                'reporteTrabajador'
+            ];
+
+            selectsTrabajadores.forEach(selectId => {
+                const select = document.getElementById(selectId);
+                select.innerHTML = '<option value="">Seleccione trabajador</option>';
+                db.trabajadores.forEach(trab => {
+                    const cat = db.categorias.find(c => c.id === trab.categoriaId);
+                    select.innerHTML += `<option value="${trab.id}">${trab.nombre} (${cat ? cat.nombre : 'Sin categoría'})</option>`;
+                });
+            });
+
+            // Actualizar select de categorías en reportes
+            const selectRepCat = document.getElementById('reporteCategoria');
+            selectRepCat.innerHTML = '<option value="">Seleccione categoría</option>';
+            db.categorias.forEach(cat => {
+                selectRepCat.innerHTML += `<option value="${cat.id}">${cat.nombre}</option>`;
+            });
+        }
+
+        // FUNCIONES DE RESPALDO
+        function exportarDatos() {
+            // Verificar premium
+            if (!esPremium()) {
+                alert('⚠️ El respaldo de datos es una función PREMIUM.\n\n🚀 Actualiza tu plan para exportar y respaldar tu información.');
+                mostrarModalPremium();
+                return;
+            }
+
+            if (db.categorias.length === 0 && db.trabajadores.length === 0) {
+                alert('No hay datos para exportar');
+                return;
+            }
+
+            const dataStr = JSON.stringify(db, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            
+            const fecha = new Date().toISOString().split('T')[0];
+            link.download = `nomina_respaldo_${fecha}.json`;
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            alert('✅ Respaldo descargado exitosamente');
+        }
+
+        function importarDatos(event) {
+            // Verificar premium
+            if (!esPremium()) {
+                alert('⚠️ La importación de datos es una función PREMIUM.\n\n🚀 Actualiza tu plan para restaurar respaldos.');
+                mostrarModalPremium();
+                event.target.value = '';
+                return;
+            }
+
+            const archivo = event.target.files[0];
+            if (!archivo) return;
+
+            if (!archivo.name.endsWith('.json')) {
+                alert('⚠️ Por favor selecciona un archivo JSON válido');
+                return;
+            }
+
+            const confirmacion = confirm('⚠️ ADVERTENCIA: Al importar este archivo, se reemplazará TODA la información actual del sistema.\n\n¿Estás seguro de continuar?');
+            if (!confirmacion) {
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const datosImportados = JSON.parse(e.target.result);
+                    
+                    // Validar estructura de datos
+                    if (!datosImportados.categorias || !datosImportados.trabajadores || 
+                        !datosImportados.asistencias || !datosImportados.descuentos || 
+                        !datosImportados.bonos) {
+                        throw new Error('Estructura de datos inválida');
+                    }
+
+                    // Importar datos
+                    db = datosImportados;
+                    guardarDatos();
+                    actualizarVistas();
+                    
+                    alert(`✅ Datos importados exitosamente!\n\n📊 Resumen:\n- ${db.categorias.length} categorías\n- ${db.trabajadores.length} trabajadores\n- ${db.asistencias.length} registros de asistencia\n- ${db.descuentos.length} descuentos\n- ${db.bonos.length} bonificaciones`);
+                } catch (error) {
+                    alert('❌ Error al importar el archivo. Asegúrate de que sea un respaldo válido del sistema.');
+                    console.error('Error:', error);
+                }
+            };
+            
+            reader.readAsText(archivo);
+            event.target.value = '';
+        }
+
+        function eliminarTodosDatos() {
+            const confirmacion1 = confirm('⚠️ ADVERTENCIA: Estás a punto de eliminar TODOS los datos del sistema.\n\n¿Estás completamente seguro?');
+            if (!confirmacion1) return;
+
+            const confirmacion2 = confirm('⚠️ ÚLTIMA CONFIRMACIÓN:\n\nEsta acción NO se puede deshacer.\nSe eliminarán:\n- Todas las categorías\n- Todos los trabajadores\n- Todas las asistencias\n- Todos los descuentos\n- Todas las bonificaciones\n\n¿Continuar con la eliminación?');
+            if (!confirmacion2) return;
+
+            db = {
+                categorias: [],
+                trabajadores: [],
+                asistencias: [],
+                descuentos: [],
+                bonos: []
+            };
+
+            guardarDatos();
+            actualizarVistas();
+            
+            alert('🗑️ Todos los datos han sido eliminados del sistema');
+        }
+
+        function mostrarEstadisticasRespaldo() {
+            const estadisticas = document.getElementById('estadisticasRespaldo');
+            if (!estadisticas) return;
+
+            const totalAsistencias = db.asistencias.reduce((sum, a) => sum + a.dias.filter(d => d).length, 0);
+            const ultimaModificacion = localStorage.getItem('nominaDB') ? 
+                new Date(JSON.parse(localStorage.getItem('nominaDB')).categorias[0]?.id || Date.now()) : 
+                new Date();
+
+            estadisticas.innerHTML = `
+                <div class="summary" style="background: linear-gradient(135deg, #6c757d 0%, #495057 100%);">
+                    <h3>📊 Estadísticas del Sistema</h3>
+                    <div class="summary-grid">
+                        <div class="summary-item">
+                            <h4>Categorías</h4>
+                            <p>${db.categorias.length}</p>
+                        </div>
+                        <div class="summary-item">
+                            <h4>Trabajadores</h4>
+                            <p>${db.trabajadores.length}</p>
+                        </div>
+                        <div class="summary-item">
+                            <h4>Registros de Asistencia</h4>
+                            <p>${db.asistencias.length}</p>
+                        </div>
+                        <div class="summary-item">
+                            <h4>Total Días Trabajados</h4>
+                            <p>${totalAsistencias}</p>
+                        </div>
+                        <div class="summary-item">
+                            <h4>Descuentos</h4>
+                            <p>${db.descuentos.length}</p>
+                        </div>
+                        <div class="summary-item">
+                            <h4>Bonificaciones</h4>
+                            <p>${db.bonos.length}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Obtener semana actual
+        function getCurrentWeek() {
+            const now = new Date();
+            const start = new Date(now.getFullYear(), 0, 1);
+            const diff = now - start;
+            const oneWeek = 1000 * 60 * 60 * 24 * 7;
+            return Math.ceil(diff / oneWeek);
+        }
+
+        // Establecer semana actual por defecto
+        function establecerSemanaActual() {
+            const semanaActual = getCurrentWeek();
+            
+            const inputs = [
+                'asistenciaSemana',
+                'descuentoSemana',
+                'bonoSemana',
+                'nominaSemana',
+                'reporteSemana',
+                'reporteCategoriaSemana',
+                'reporteGeneralSemana'
+            ];
+
+            inputs.forEach(id => {
+                const input = document.getElementById(id);
+                if (input && !input.value) {
+                    input.value = semanaActual;
+                }
+            });
+        }
+
+        // Inicializar al cargar
+        window.onload = function() {
+            cargarDatos();
+            establecerSemanaActual();
+        };
+    </script>
+</body>
+</html>

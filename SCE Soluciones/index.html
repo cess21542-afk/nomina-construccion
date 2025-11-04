@@ -382,10 +382,180 @@
 
         .money-positive {
             color: #28a745;
+            font-weight: 600;
         }
 
         .money-negative {
             color: #dc3545;
+            font-weight: 600;
+        }
+
+        /* Estilos mejorados para la tabla de nómina */
+        .nomina-table-container {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-top: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .nomina-table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .nomina-table-header h3 {
+            color: #333;
+            font-size: 22px;
+            margin: 0;
+        }
+
+        .week-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+            margin-top: 15px;
+        }
+
+        .nomina-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin: 0;
+        }
+
+        .nomina-table thead th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .nomina-table thead th:first-child {
+            border-top-left-radius: 10px;
+        }
+
+        .nomina-table thead th:last-child {
+            border-top-right-radius: 10px;
+        }
+
+        .nomina-table tbody tr {
+            border-bottom: 1px solid #e9ecef;
+            transition: all 0.2s ease;
+        }
+
+        .nomina-table tbody tr:hover {
+            background-color: #f8f9fa;
+            transform: scale(1.01);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .nomina-table tbody tr:last-child {
+            border-bottom: none;
+        }
+
+        .nomina-table tbody td {
+            padding: 16px 12px;
+            color: #333;
+            font-size: 15px;
+        }
+
+        .nomina-table .worker-name-cell {
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .nomina-table .category-cell {
+            color: #6c757d;
+            font-size: 14px;
+        }
+
+        .nomina-table .days-cell {
+            text-align: center;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .nomina-table .money-cell {
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .nomina-table .money-cell.gross {
+            color: #495057;
+        }
+
+        .nomina-table .money-cell.discount {
+            color: #dc3545;
+        }
+
+        .nomina-table .money-cell.bonus {
+            color: #28a745;
+        }
+
+        .nomina-table .money-cell.net {
+            color: #667eea;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .nomina-table .money-cell.utility {
+            color: #764ba2;
+            font-weight: 700;
+        }
+
+        .nomina-table tfoot {
+            background: #f8f9fa;
+            font-weight: 700;
+        }
+
+        .nomina-table tfoot td {
+            padding: 18px 12px;
+            border-top: 3px solid #667eea;
+            font-size: 16px;
+        }
+
+        .nomina-table tfoot .total-label {
+            color: #333;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        @media (max-width: 768px) {
+            .nomina-table-header {
+                flex-direction: column;
+                gap: 10px;
+                align-items: flex-start;
+            }
+
+            .nomina-table thead th,
+            .nomina-table tbody td,
+            .nomina-table tfoot td {
+                padding: 10px 8px;
+                font-size: 13px;
+            }
+
+            .nomina-table .money-cell.net {
+                font-size: 14px;
+            }
         }
     </style>
 </head>
@@ -1259,6 +1429,9 @@
         }
 
         function mostrarResumenNomina(total, utilidad, detalles, semana) {
+            // Obtener el rango de fechas de la semana
+            const weekRange = getWeekDateRange(semana, new Date().getFullYear());
+
             const resumen = document.getElementById('resumenNomina');
             resumen.innerHTML = `
                 <div class="summary">
@@ -1266,15 +1439,15 @@
                     <div class="summary-grid">
                         <div class="summary-item">
                             <h4>Total Nómina Trabajadores</h4>
-                            <p>${total.toFixed(2)}</p>
+                            <p>$${total.toFixed(2)}</p>
                         </div>
                         <div class="summary-item">
                             <h4>Utilidad Contratista (10%)</h4>
-                            <p>${utilidad.toFixed(2)}</p>
+                            <p>$${utilidad.toFixed(2)}</p>
                         </div>
                         <div class="summary-item">
                             <h4>Total a Pagar</h4>
-                            <p>${(total + utilidad).toFixed(2)}</p>
+                            <p>$${(total + utilidad).toFixed(2)}</p>
                         </div>
                         <div class="summary-item">
                             <h4>Trabajadores</h4>
@@ -1290,23 +1463,63 @@
                 return;
             }
 
-            detalle.innerHTML = '<h3>Detalle por Trabajador</h3><table><thead><tr><th>Nombre</th><th>Categoría</th><th>Días</th><th>Sueldo Bruto</th><th>Descuentos</th><th>Bonos</th><th>Sueldo Neto</th><th>Utilidad (10%)</th></tr></thead><tbody>';
-            
-            detalles.forEach(d => {
-                detalle.innerHTML += `
-                    <tr>
-                        <td><strong>${d.nombre}</strong></td>
-                        <td>${d.categoria}</td>
-                        <td style="text-align: center;">${d.diasTrabajados}</td>
-                        <td>${d.sueldoBruto.toFixed(2)}</td>
-                        <td class="money-negative">${d.descuentos > 0 ? '-' : ''}${d.descuentos.toFixed(2)}</td>
-                        <td class="money-positive">${d.bonos > 0 ? '+' : ''}${d.bonos.toFixed(2)}</td>
-                        <td><strong>${d.sueldoNeto.toFixed(2)}</strong></td>
-                        <td style="color: #667eea;"><strong>${d.utilidad.toFixed(2)}</strong></td>
-                    </tr>
-                `;
-            });
-            detalle.innerHTML += '</tbody></table>';
+            // Calcular totales para el footer
+            const totalDias = detalles.reduce((sum, d) => sum + d.diasTrabajados, 0);
+            const totalBruto = detalles.reduce((sum, d) => sum + d.sueldoBruto, 0);
+            const totalDescuentos = detalles.reduce((sum, d) => sum + d.descuentos, 0);
+            const totalBonos = detalles.reduce((sum, d) => sum + d.bonos, 0);
+            const totalNeto = detalles.reduce((sum, d) => sum + d.sueldoNeto, 0);
+            const totalUtilidadDetalle = detalles.reduce((sum, d) => sum + d.utilidad, 0);
+
+            detalle.innerHTML = `
+                <div class="nomina-table-container">
+                    <div class="nomina-table-header">
+                        <h3>Detalle por Trabajador</h3>
+                        <span class="week-badge">${weekRange}</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="nomina-table">
+                            <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Categoría</th>
+                                    <th style="text-align: center;">Días</th>
+                                    <th style="text-align: right;">Sueldo Bruto</th>
+                                    <th style="text-align: right;">Descuentos</th>
+                                    <th style="text-align: right;">Bonos</th>
+                                    <th style="text-align: right;">Sueldo Neto</th>
+                                    <th style="text-align: right;">Utilidad 10%</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${detalles.map(d => `
+                                    <tr>
+                                        <td class="worker-name-cell">${d.nombre}</td>
+                                        <td class="category-cell">${d.categoria}</td>
+                                        <td class="days-cell">${d.diasTrabajados}</td>
+                                        <td class="money-cell gross">$${d.sueldoBruto.toFixed(2)}</td>
+                                        <td class="money-cell discount">${d.descuentos > 0 ? '-' : ''}$${d.descuentos.toFixed(2)}</td>
+                                        <td class="money-cell bonus">${d.bonos > 0 ? '+' : ''}$${d.bonos.toFixed(2)}</td>
+                                        <td class="money-cell net">$${d.sueldoNeto.toFixed(2)}</td>
+                                        <td class="money-cell utility">$${d.utilidad.toFixed(2)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td class="total-label" colspan="2">TOTALES</td>
+                                    <td class="days-cell">${totalDias}</td>
+                                    <td class="money-cell gross">$${totalBruto.toFixed(2)}</td>
+                                    <td class="money-cell discount">${totalDescuentos > 0 ? '-' : ''}$${totalDescuentos.toFixed(2)}</td>
+                                    <td class="money-cell bonus">${totalBonos > 0 ? '+' : ''}$${totalBonos.toFixed(2)}</td>
+                                    <td class="money-cell net">$${totalNeto.toFixed(2)}</td>
+                                    <td class="money-cell utility">$${totalUtilidadDetalle.toFixed(2)}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            `;
         }
 
         // REPORTES PDF
